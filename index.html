@@ -183,7 +183,6 @@
   }
   .toggle.on::after { left: 27px; }
 
-  #message { min-height: 26px; text-align: center; color: var(--gold); font-size: 1.05rem; }
 
   /* Level select: boards in the forest */
   #levels-screen{background:rgba(8,28,18,.18);backdrop-filter:none;justify-content:flex-start}
@@ -208,8 +207,6 @@
   .tile .face{position:absolute;left:8%;top:6%;width:67%;height:78%;background-size:contain;background-position:center;background-repeat:no-repeat;pointer-events:none;transform:scale(.9)}
   #menu-screen{background:rgba(8,28,20,.10);backdrop-filter:none}
   #menu-screen .panel{background:rgba(10,30,24,.72)}
-  #message{margin:0 auto 10px;padding:4px 18px;background:rgba(20,40,30,.72);border-radius:14px}
-  #message:empty{background:none}
   .hud{margin:0 auto;border-radius:0 0 16px 16px}
 
   /* v5: art level select */
@@ -290,7 +287,7 @@
   /* v11: the scaled board box must not swallow clicks meant for HUD / controls */
   #board{pointer-events:none}
   #board .tile{pointer-events:auto}
-  .hud,.game-controls,#message{position:relative;z-index:20}
+  .hud,.game-controls{position:relative;z-index:20}
 
   /* v12: outline-coloured glow for plaque buttons */
   .menu-buttons button,.panel>button{--g:178,255,196;--g2:110,230,150;
@@ -366,7 +363,6 @@
     .game-controls{position:absolute;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);padding:0;z-index:25}
     .boosters{display:flex;flex-direction:column;gap:8px}
     .booster{width:54px;height:54px}
-    #message{display:none}
     .ls-round{width:46px;height:46px}
     .ls-arrow{width:44px;height:44px}
     #levels-screen{--bw:clamp(150px,min(440px,calc((100dvh - 112px)/1.23)),440px)}
@@ -508,7 +504,6 @@
       <div class="booster" onclick="shuffle()" title="Перемешать">🔀<span id="shuffle-count">2</span></div>
     </div>
   </div>
-  <div id="message">Найдите свободные одинаковые плитки</div>
 </div>
 
 <!-- PAUSE -->
@@ -866,8 +861,8 @@ function render() {
 
 function onClick(tile) {
   hintPair = [];
-  if (!isFree(tile)) { sfx('blocked'); buzz(18); setMsg('Плитка заблокирована'); return; }
-  if (!selected) { selected = tile; sfx('select'); render(); setMsg(''); return; }
+  if (!isFree(tile)) { sfx('blocked'); buzz(18); return; }
+  if (!selected) { selected = tile; sfx('select'); render(); return; }
   if (selected === tile) { selected = null; sfx('deselect'); render(); return; }
   if (selected.face === tile.face && isFree(selected)) {
     const now = Date.now();
@@ -882,14 +877,14 @@ function onClick(tile) {
     moves++;
     sfx('match', combo); buzz(combo > 2 ? [14,30,14] : 14);
     render();
-    setMsg(combo > 1 ? `Комбо ×${combo}! +${pts}` : `+${pts}`);
+   
     if (tiles.every(t => t.removed)) showWin();
   } else {
     if (isFree(tile) && isFree(selected)) mistakes++;
     selected = tile;
     render();
     sfx('wrong'); buzz([24,40,24]);
-    setMsg('Не совпадают');
+   
   }
 }
 
@@ -904,24 +899,24 @@ function undo() {
   selected = null;
   sfx('undo');
   render();
-  setMsg('Ход отменён');
+ 
 }
 
 function hint() {
-  if (hintCount <= 0) { sfx('blocked'); setMsg('Подсказки закончились'); return; }
+  if (hintCount <= 0) { sfx('blocked'); return; }
   for (const a of tiles) {
     if (!isFree(a)) continue;
     for (const b of tiles) {
       if (b===a || !isFree(b) || a.face!==b.face) continue;
       hintPair = [a,b]; hintCount--; mistakes++; selected = null;
-      sfx('hint'); setMsg('Подсказка: эта пара свободна'); render(); return;
+      sfx('hint'); render(); return;
     }
   }
-  setMsg('Нет доступных пар');
+ 
 }
 
 function shuffle() {
-  if (shuffleCount <= 0) { sfx('blocked'); setMsg('Перемешивания закончились'); return; }
+  if (shuffleCount <= 0) { sfx('blocked'); return; }
   const rem = tiles.filter(t=>!t.removed);
   const faces = rem.map(t=>t.face);
   if (!solvableAssign(rem, faces)) {
@@ -932,7 +927,7 @@ function shuffle() {
   selected = null;
   sfx('shuffle'); buzz(30);
   render();
-  setMsg('Плитки перемешаны');
+ 
 }
 
 let levelScore = 0;
@@ -997,11 +992,9 @@ async function doubleScore() {
   } else {
     btn.disabled = false;
     btn.textContent = 'Удвоить очки (реклама)';
-    setMsg('Реклама недоступна');
+   
   }
 }
-
-function setMsg(m) { document.getElementById('message').textContent = m; }
 
 const SIGN_THEMES = [
   {label:'картинки + классика',  sign: CLASSIC_KEYS},
@@ -1032,7 +1025,7 @@ function solvableAssign(list, faceList){
   tiles = saved; return false;
 }
 function loadLevel(idx) {
-  if (idx > unlockedLevel) { setMsg('Уровень закрыт'); return; }
+  if (idx > unlockedLevel) { return; }
   currentLevel = idx;
   const positions = LEVELS[idx].layout();
   const count = positions.length - (positions.length % 2);
@@ -1054,7 +1047,7 @@ function loadLevel(idx) {
   view.z = 1; view.px = 0; view.py = 0;
   hintCount = 3; shuffleCount = 2;
   render();
-  setMsg('Уровень ' + (idx + 1));
+ 
   sfx('start');
   showScreen('game-screen');
 }
